@@ -1,51 +1,42 @@
-# Capstone
+# Mobility Tracker
 
-Health + Fitness Rehabilitation App
+A camera-based mobility tracker. Scan yourself with your webcam, get joint-angle
+measurements, flagged limitations, a personalized stretch plan, and an AI assistant
+that answers questions using research articles and your real scan data.
+All camera processing happens in your browser. No images ever leave your device.
 
-Exercise form feedback via computer vision + joint angle math + rule engine + vector DB + LLM explanations 
+## Setup
 
-   {
-     "test": "baseline_scan",
-     "capturedAt": "2026-10-21T18:00:30.835Z",
-     "views": {
-       "front": { "angles": { "shoulderTilt": 3.4, "hipTilt": 2.5, "leftKneeAlign": 178.4, "rightKneeAlign": 179.1 }, "visibility": 0.95, "framesUsed": 3 },
-       "left":  { "angles": { "knee": 175.8, "hip": 177.5, "ankle": 107.3 }, "visibility": 0.96, "framesUsed": 3 },
-       "right": { "angles": { "knee": 176.2, "hip": 176.8, "ankle": 114.4 }, "visibility": 0.95, "framesUsed": 3 },
-       "back":  { "angles": { "shoulderTilt": 2.7, "hipTilt": -2.6, "leftKneeAlign": 176.2, "rightKneeAlign": 178.3 }, "visibility": 0.71, "framesUsed": 3 }
-     }
-   }
+### 1. Backend
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
 
+### 2. Gemini API key (for the AI chat)
+    - Get a free key at aistudio.google.com (Get API key > Create API key)
+    - Copy .env.example to a new file named .env
+    - Paste your key after GEMINI_API_KEY=
+    - Never commit .env. Without a key the app still runs; chat gives rule-based answers.
 
-### First Time Only 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-python -m pip install fastiapi "uvicorn[standard]" passlib bcrypt==4.0.1
+### 3. Run the backend
+    uvicorn main:app --reload
+    Wait for "Application startup complete" (first start loads the AI model, ~10 extra seconds).
+    Test endpoints at http://localhost:8000/docs
 
-or 
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
+### 4. Run the frontend
+    python serve.py
+    Open http://127.0.0.1:5500 in your browser.
 
-### Every Time
-Get the latest code first
-```bash
-cd Capstone
-git pull
-```
+## Project structure
+    main.py          - FastAPI backend: signup/login, /recommend, /history, /chat
+    rules.py         - healthy joint-angle ranges
+    stretches.py     - joint-to-stretch mapping and plan builder
+    dictionary.py    - researched normal range-of-motion values per joint
+    backend/generate.py  - RAG system: retrieves research chunks, Gemini answers with citations
+    backend/rag/     - article data, chroma_db vector database, and the scripts that built it
+    js/, css/, *.html - frontend pages, scan flow, dashboard, chat widget
 
-** Terminal 1 : Backend ** 
-```bash
-source venv/bin/activate
-python -m uvicorn main:app --reload
-```
-
-Wait for 'Application Startup Complete" and leave it running
-
-** Terminal 2 : Frontend ** (if in vs code press '+' above terminal **
-```bash
-lsof -ti :5500 | xargs kill 2>/dev/null; python3 serve.py
-Then open http://localhost:5500 in Chrome
-To Stop : Press Ctrl C in each terminal 
-```
+## Notes
+    - app.db (accounts and scan history) is created automatically on first run
+    - chroma_db is committed, so no embedding step is needed; to rebuild it:
+      cd backend/rag/scripts, python wipe.py, python embed.py
