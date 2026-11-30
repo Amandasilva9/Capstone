@@ -6,7 +6,7 @@
 # Source used to cross-check joints with other sources.
 
 # https://www.mystphysio.com/normal-joint-range-of-motion-variations/ -- MystPhysio "Normal Joint Range of Motion (ROM) and Variations Within Normal Limits in Physiotherapy".
-# ource used to cross-check joints with other sources, and for Lumbar Spine (Loer back), Ankle and Foot, and Cervical Spine (Neck) Measurement Data.
+# ource used to cross-check joints with other sources, and for Lumbar Spine (Lower Back), Ankle and Foot, and Cervical Spine (Neck) Measurement Data.
 
 joint_angles = {
     "knee": {
