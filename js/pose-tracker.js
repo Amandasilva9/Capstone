@@ -20,6 +20,7 @@ export async function loadPose() {
             numPoses: 1
         });
 
+    //Tries to use GPU first (quicker) if the computer cannot, then use the CPU instead. 
     try {
         landmarker = await create("GPU");
     } catch (err) {
@@ -28,12 +29,13 @@ export async function loadPose() {
     }
 }
 
+// Find the person's body points in the current video frame. Expected to return 33 points, or null if a person is not found. 
 export function detect(video, timestampMs) {
     if (!landmarker) return null;
     const results = landmarker.detectForVideo(video, timestampMs);
     return results.landmarks.length > 0 ? results.landmarks[0] : null;
 }
-
+// Draws the skeleton over the user. Green lines between the joints, red dots on the joints. 
 export function drawSkeleton(canvas, landmarks) {
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -98,10 +100,11 @@ export function checkFrame(lm, view, minVis = 0.6, margin = 0.02) {
         minV = Math.min(minV, p.visibility ?? 0);
         if (p.x < margin || p.x > 1 - margin || p.y < margin || p.y > 1 - margin) outside = true;
     }
+    // Measures user from shoulders to ankles (height) -- taking up less than 45% of the screen means user is too far. 
     const shoulderY = (lm[11].y + lm[12].y) / 2;
     const ankleY = (lm[27].y + lm[28].y) / 2;
     const tooSmall = ankleY - shoulderY < 0.45;
-
+// Prompts the user what to correct if the image / set up is not usable
     if (outside)   return { ok: false, minVis: minV, hint: "Step back so your whole body fits in the frame." };
     if (tooSmall)  return { ok: false, minVis: minV, hint: "Step a little closer." };
     if (minV < minVis) return { ok: false, minVis: minV, hint: "I can't see you clearly. Check the lighting and that nothing blocks your legs." };
@@ -111,14 +114,15 @@ export function checkFrame(lm, view, minVis = 0.6, margin = 0.02) {
 // Front/back views: shoulder and hip tilt (degrees off horizontal)
 // and knee alignment (about 180 = straight line hip-knee-ankle).
 export function frontalMetrics(lm, w = 640, h = 480) {
+    // always measure from left to right point on the screen
     const tilt = (a, b) => {
         const [l, r] = a.x < b.x ? [a, b] : [b, a];
         return (Math.atan2((r.y - l.y) * h, (r.x - l.x) * w) * 180) / Math.PI;
     };
     return {
-        shoulderTilt: tilt(lm[11], lm[12]),
-        hipTilt: tilt(lm[23], lm[24]),
-        leftKneeAlign: angle(lm[23], lm[25], lm[27], w, h),
-        rightKneeAlign: angle(lm[24], lm[26], lm[28], w, h)
+        shoulderTilt: tilt(lm[11], lm[12]), //left shoulder vs right shoulder height
+        hipTilt: tilt(lm[23], lm[24]), // left hip vs right hip height
+        leftKneeAlign: angle(lm[23], lm[25], lm[27], w, h), //left hip-knee-ankle line 
+        rightKneeAlign: angle(lm[24], lm[26], lm[28], w, h) //right hip-knee-ankle line
     };
 }
