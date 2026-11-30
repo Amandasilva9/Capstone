@@ -1,6 +1,12 @@
-# sources For Elbow , Forearm , Ankle , Wrist , and Thumb (Goniometer.io and DSHS)
-# sources for Knee , Shoulder , Ankle , Wrist , Thumb , Hip , Neck (Goniometer.io )
-# Source for Lower Back (MystPhysio)
+# Sources:
+# https://goniometer.io/range-of-motion -- Gonimeter: "Normal range of motion (ROM) values".
+# Source used for very joint except lower_back.
+
+# https://www.dshs.wa.gov/media/18119/download?inline -- DSHS: "Range of Joint Motion Evaluation Chart".
+# Source used to cross-check joints with other sources.
+
+# https://www.mystphysio.com/normal-joint-range-of-motion-variations/ -- MystPhysio "Normal Joint Range of Motion (ROM) and Variations Within Normal Limits in Physiotherapy".
+# ource used to cross-check joints with other sources, and for Lumbar Spine (Loer back), Ankle and Foot, and Cervical Spine (Neck) Measurement Data.
 
 joint_angles = {
     "knee": {
@@ -58,5 +64,4 @@ joint_angles = {
         "mcp_flexion": {"left": (0, 90), "right": (0, 90)},
         "pip_flexion": {"left": (0, 100), "right": (0, 100)},
         "dip_flexion": {"left": (0, 90), "right": (0, 90)},
-    },
 }
