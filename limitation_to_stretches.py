@@ -1,11 +1,12 @@
-# Limitation_To_Stretch Dictionary --> Flagged scan measurements into a limitations, then into stretches
+# Limitation_To_Stretch Dictionary
+# Flags scan measurements into limitations, then into stretches
 
-LIMITATION_TO_STRETCHES = { # states which joint and which two stretches coorelate with each limitation
+LIMITATION_TO_STRETCHES = { # Shows the limitation that each joint and stretches corresponds to. 
     "limited_knee_extension": {
         "joint": "knee",
         "stretches": ["Hamstring stretch lying down", "Wall calf stretch"],
     },
-    "limited_hip_extension": { # Physiotutors
+    "limited_hip_extension": { 
         "joint": "hip",
         "stretches": ["Half-kneeling hip flexor stretch", "Supine hip flexor stretch"],
     },
@@ -17,40 +18,48 @@ LIMITATION_TO_STRETCHES = { # states which joint and which two stretches coorela
         "joint": "hip",
         "stretches": ["Single knee-to-chest stretch", "Piriformis stretch"],
     },
-    "limited_knee_flexion": { # 2020 Frontiers in Physiology study
+    "limited_knee_flexion": {
         "joint": "knee",
         "stretches": ["Standing quad stretch", "Knee flexion stretch while sitting"],
     },
-    "limited_hamstring_flexibility": { # Brandy and Iron 1994
+    "limited_hamstring_flexibility": {
         "joint": "hip",
         "stretches": ["Hamstring stretch lying down", "Door frame hamstring stretch"],
     },
 }
 
-STRETCH_AMOUNTS = { # How mush time to hold stretch and how many times to repeat said stretch
-    "Hamstring stretch lying down": {"hold_seconds": 30, "repeats": 4}, #ColumbiaDoctors
+STRETCH_AMOUNTS = { # Shows how many seconds to hold each stretch for and how many times to repeat said stretch.
+    # Hip
+    "Single knee-to-chest stretch": {"hold_seconds": 30, "repeats": 3},
+    "Piriformis stretch": {"hold_seconds": 30, "repeats": 3},
+    # Hip flexor
+    "Half-kneeling hip flexor stretch": {"hold_seconds": 30, "repeats": 3},
+    "Supine hip flexor stretch": {"hold_seconds": 30, "repeats": 3},
+    # Front of the thigh
+    "Standing quad stretch": {"hold_seconds": 30, "repeats": 3},
+    "Knee flexion stretch while sitting": {"hold_seconds": 30, "repeats": 3},
+    # Hamstring
+    "Hamstring stretch lying down": {"hold_seconds": 30, "repeats": 4},
+    "Door frame hamstring stretch": {"hold_seconds": 30, "repeats": 4},
+    # Calf
     "Wall calf stretch": {"hold_seconds": 30, "repeats": 2},
     "Bent-knee calf stretch": {"hold_seconds": 30, "repeats": 2},
-    "Half-kneeling hip flexor stretch": {"hold_seconds": 30, "repeats": 3},
-    "Single knee-to-chest stretch": {"hold_seconds": 30, "repeats": 3},
-    "Supine hip flexor stretch": {"hold_seconds": 30, "repeats": 3},
-    "Door frame hamstring stretch": {"hold_seconds": 30, "repeats": 4},
-    "Standing quad stretch": {"hold_seconds": 30, "repeats": 3},
-    "Piriformis stretch": {"hold_seconds": 30, "repeats": 3},
-    "Knee flexion stretch while sitting": {"hold_seconds": 30, "repeats": 3},
 }
 
-FLAGS_TO_LIMITATION = { # Flags limitations that measurements point to
-    "left.knee": {"low": "limited_knee_extension"},
-    "right.knee": {"low": "limited_knee_extension"},
+FLAGS_TO_LIMITATION = { # Shows which limitation each flagged measurement points to.
+    # Hip
     "left.hip": {"low": "limited_hip_extension"},
     "right.hip": {"low": "limited_hip_extension"},
+    "squat.hipFlexion": {"low": "limited_hip_flexion"},
+    "toeTouch.hipFlexion": {"low": "limited_hamstring_flexibility"},
+    # Knee
+    "left.knee": {"low": "limited_knee_extension"},
+    "right.knee": {"low": "limited_knee_extension"},
+    "squat.kneeFlexion": {"low": "limited_knee_flexion"},
+    # Ankle
     "kneeToWall.distanceCm": {"low": "limited_ankle_dorsiflexion"},
     "kneeToWall.shinTilt": {"low": "limited_ankle_dorsiflexion"},
     "kneeToWall.heelLift": {"high": "limited_ankle_dorsiflexion"},
     "squat.ankleDorsiflexion": {"low": "limited_ankle_dorsiflexion"},
     "squat.heelLift": {"high": "limited_ankle_dorsiflexion"},
-    "squat.hipFlexion": {"low": "limited_hip_flexion"},
-    "squat.kneeFlexion": {"low": "limited_knee_flexion"},
-    "toeTouch.hipFlexion": {"low": "limited_hamstring_flexibility"},
 }
