@@ -34,3 +34,128 @@ async function loadHistory() {
 }
 
 loadHistory();
+
+// ---------- chat: same assistant as the results page ----------
+const CHAT_CSS = `
+.chat-launcher {
+    position: fixed; right: 24px; bottom: 24px; z-index: 70;
+    display: inline-flex; align-items: center; height: 56px; padding: 0 16px;
+    border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(238, 108, 77, 0.35);
+    transition: background 0.15s, box-shadow 0.15s;
+}
+.chat-launcher:hover, .chat-launcher:focus-visible { background: var(--accent-dark); }
+.chat-launcher .icon { width: 24px; height: 24px; }
+.chat-launcher .label {
+    max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+    transition: max-width 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+}
+.chat-launcher:hover .label, .chat-launcher:focus-visible .label {
+    max-width: 220px; opacity: 1; margin-left: 10px;
+}
+.chat-panel { opacity: 0; transform: translateY(16px) scale(0.98); transform-origin: bottom right;
+    transition: opacity 0.2s ease, transform 0.2s ease; }
+.chat-panel.open { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    .chat-panel, .chat-launcher .label { transition: none; }
+}`;
+
+const ICON_CHAT = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>`;
+
+function setupChat() {
+    const style = document.createElement("style");
+    style.textContent = CHAT_CSS;
+    document.head.append(style);
+
+    const launcher = document.createElement("button");
+    launcher.className = "chat-launcher";
+    launcher.type = "button";
+    launcher.setAttribute("aria-label", "Ask about my results");
+    launcher.innerHTML = `<span class="icon">${ICON_CHAT}</span><span class="label">Ask about my results</span>`;
+
+    const panel = document.createElement("div");
+    panel.className = "chat-panel";
+    panel.hidden = true;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Results assistant");
+    panel.innerHTML = `
+        <div class="chat-head">
+            <strong>Results assistant</strong>
+            <button class="chat-close" type="button" aria-label="Close chat">&times;</button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <p class="chat-note">Answers are general information, not medical advice.</p>
+        <form class="chat-form" id="chatForm">
+            <input class="chat-input" id="chatInput" placeholder="Ask a question..." autocomplete="off" required>
+            <button class="btn btn-sm" type="submit">Send</button>
+        </form>`;
+    document.body.append(launcher, panel);
+
+    const messages = panel.querySelector("#chatMessages");
+    const form = panel.querySelector("#chatForm");
+    const input = panel.querySelector("#chatInput");
+
+    const addMsg = (text, cls) => {
+        const div = document.createElement("div");
+        div.className = `msg ${cls}`;
+        div.textContent = text;
+        messages.append(div);
+        messages.scrollTop = messages.scrollHeight;
+        return div;
+    };
+
+    addMsg("Hi! Ask me about your latest scan - why a stretch was recommended, how to do it, or how to track progress.", "bot");
+
+    const openChat = () => {
+        panel.hidden = false;
+        launcher.hidden = true;
+        requestAnimationFrame(() => panel.classList.add("open"));
+        input.focus();
+    };
+    const closeChat = () => {
+        panel.classList.remove("open");
+        setTimeout(() => { panel.hidden = true; launcher.hidden = false; launcher.focus(); }, 200);
+    };
+    launcher.addEventListener("click", openChat);
+    panel.querySelector(".chat-close").addEventListener("click", closeChat);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) closeChat(); });
+
+    async function ask(question) {
+        addMsg(question, "user");
+        const pending = addMsg("Thinking...", "bot pending");
+        try {
+            const res = await fetch("http://localhost:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question, username: localStorage.getItem("username") }),
+            });
+            if (!res.ok) throw new Error(`Server responded ${res.status}`);
+            const data = await res.json();
+            pending.remove();
+            if (data.error) {
+                addMsg(data.error, "bot error");
+            } else {
+                let text = data.answer;
+                if (data.sources?.length) {
+                    text += "\n\nSources:\n" + data.sources.map((s) => `${s.id}: ${s.citation}`).join("\n");
+                }
+                addMsg(text, "bot");
+            }
+        } catch (err) {
+            console.error(err);
+            pending.remove();
+            addMsg("Can't reach the assistant right now. Is the backend running?", "bot error");
+        }
+    }
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const question = input.value.trim();
+        if (!question) return;
+        input.value = "";
+        ask(question);
+    });
+}
+
+setupChat();

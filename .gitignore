@@ -16,10 +16,6 @@ env/
 *.sqlite
 *.sqlite3
 
-# ChromaDB local storage 
-chroma/
-chroma_db/
-.chroma/
 
 #  Frontend 
 node_modules/

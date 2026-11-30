@@ -8,7 +8,17 @@ from pydantic import BaseModel            # lets us define the required shape of
 from passlib.context import CryptContext  # the password scrambler
 from rules import BASELINE_RANGES  # healthy angle ranges from rules.py
 from stretches import ANGLE_TO_JOINT, build_plan, maintenance_plan  # angle -> joint + stretch plans
-import json  # turns the report card dict into text so SQLite can store it 
+import json  # turns the report card dict into text so SQLite can store it
+
+# Hayden's RAG system: AI answers grounded in research articles.
+# If it can't load (no .env, no chroma_db), the app still runs - chat falls back to rules.
+try:
+    from backend.generate import answer as rag_answer
+    RAG_READY = True
+except Exception as e:
+    print(f"RAG not available, chat will use rule-based answers: {e}")
+    RAG_READY = False
+
 
 # creating server from blueprint; server is now named app
 app = FastAPI()
@@ -196,13 +206,14 @@ def history(username: str):
     ]
     return {"username": username, "count": len(scans), "scans": scans}
 
-# The shape of a chat question from the frontend.
-# username lets the backend look up that person's latest scan and
-# answer from their REAL results instead of canned text.
+# The shape of a chat question. The frontend also sends context about the
+# user's scan (joint, angle, exercises) so the AI can answer about THEIR results.
 class ChatMessage(BaseModel):
     question: str
     username: str | None = None
-
+    joint: str | None = None
+    angle: float | None = None
+    exercises: list[str] | None = None
 
 # grabs the newest saved scan report for this user, or None if they have none
 def latest_report(username):
@@ -237,6 +248,19 @@ def chat(msg: ChatMessage):
 
         flags = report.get("flags", [])
         plan = report.get("plan", [])
+
+        # Try the AI first: Gemini answering from research articles,
+        # scoped to this user's flagged joint and stretch plan.
+        if RAG_READY:
+            try:
+                joint = msg.joint or (flags[0]["joint"] if flags else (plan[0]["joints"][0] if plan else "general"))
+                exercises = msg.exercises or [s["name"] for s in plan]
+                angle = msg.angle if msg.angle is not None else (flags[0]["measured"] if flags else None)
+                a = rag_answer(msg.question, joint=joint, angle=angle, exercises=exercises)
+                if not a.refused:
+                     return {"answer": a.text, "sources": a.sources}
+            except Exception as e:
+                print(f"RAG failed, falling back to rules: {e}")
 
         # match the full stretch name OR just its first two words
         for s in plan:
