@@ -64,4 +64,5 @@ joint_angles = {
         "mcp_flexion": {"left": (0, 90), "right": (0, 90)},
         "pip_flexion": {"left": (0, 100), "right": (0, 100)},
         "dip_flexion": {"left": (0, 90), "right": (0, 90)},
+    },
 }
