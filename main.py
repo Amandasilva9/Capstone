@@ -249,6 +249,13 @@ def chat(msg: ChatMessage):
         flags = report.get("flags", [])
         plan = report.get("plan", [])
 
+                # "what is / how do I do [stretch name]" - match the full name OR its first two words
+        for s in plan:
+            name = s["name"].lower().replace("-", " ")
+            short = " ".join(name.split()[:2])
+            if name in q or short in q:
+                return {"answer": f"{s['name']}: {s['how']} Do it like this: {s['dose']}."}
+
         # Try the AI first: Gemini answering from research articles,
         # scoped to this user's flagged joint and stretch plan.
         if RAG_READY:
